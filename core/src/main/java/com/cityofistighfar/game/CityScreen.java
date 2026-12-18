@@ -116,7 +116,7 @@ public class CityScreen extends ScreenAdapter {
         TextButton b=new TextButton(name,skin);b.addListener(new ClickListener(){@Override public void clicked(InputEvent e,float x,float y){action.run();}});t.add(b).width(105).height(48).pad(4);
         if(t.getChildren().size%2==0)t.row();
     }
-    private void refresh(){stats.setText("مدينة المستغفرين | المستوى "+level+" | المال "+coins+" | الطاقة "+energy+"\nالجوع "+hunger+"% | العطش "+thirst+"% | السمعة "+reputation+"\nالاستغفار: "+istighfar+" | "+notice);}
+    private void refresh(){stats.setText("مدينة المستغفرين | المستوى "+level+" | المال "+coins+" | الطاقة "+energy+"\nالجوع "+hunger+"% | العطش "+thirst+"% | السمعة "+reputation+"\nالممتلكات "+homes+" | الوظائف "+jobLevel+" | البلاغات "+reports+" | مبادرات السلام "+allies+" | الطقس "+weatherName()+"\nالاستغفار: "+istighfar+" | "+notice);}
     private void dhikr(){istighfar++;coins+=2;if(istighfar%25==0){level++;coins+=20;notice="أحسنت! ارتفع مستواك وحصلت على مكافأة.";}else notice="تقبّل الله منك. استمر على الذكر.";saveState();refresh();}
     private void work(){if(energy<10||hunger>85||thirst>85){notice="احتياجاتك لا تسمح بالعمل الآن. تناول الطعام واشرب الماء واسترح.";refresh();return;}energy-=10;hunger=Math.min(100,hunger+8);thirst=Math.min(100,thirst+12);coins+=35;saveState();notice="أنجزت عملاً يومياً وحصلت على 35 قطعة.";refresh();}
     private void market(){if(coins<50){notice="تحتاج إلى 50 قطعة لشراء مستلزمات.";refresh();return;}coins-=50;hunger=Math.max(0,hunger-45);thirst=Math.max(0,thirst-55);energy=Math.min(100,energy+10);saveState();notice="اشتريت طعاماً وماءً. تحسنت احتياجاتك.";refresh();}
