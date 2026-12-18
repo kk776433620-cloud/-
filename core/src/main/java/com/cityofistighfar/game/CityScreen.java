@@ -53,6 +53,7 @@ public class CityScreen extends ScreenAdapter {
         camera=new PerspectiveCamera(67,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         camera.near=0.1f; camera.far=120f;
         makeWorld();
+        px=MathUtils.clamp(save.getFloat("playerX",0),-15,15); pz=MathUtils.clamp(save.getFloat("playerZ",4),-15,15); player.transform.setToTranslation(px,.92f,pz);
         istighfar=save.getInteger("dhikr",0); coins=save.getInteger("coins",120); level=save.getInteger("level",1); energy=save.getInteger("energy",100); hunger=save.getInteger("hunger",0); thirst=save.getInteger("thirst",0); reputation=save.getInteger("reputation",0); homes=save.getInteger("homes",0); jobLevel=save.getInteger("jobLevel",0); reports=save.getInteger("reports",0); allies=save.getInteger("allies",0); weather=save.getInteger("weather",0);
         setupHud();
         Gdx.input.setInputProcessor(new InputMultiplexer(stage,new InputAdapter(){
@@ -130,7 +131,7 @@ public class CityScreen extends ScreenAdapter {
     private void alliance(){if(coins<30){notice="تحتاج 30 قطعة لتنظيم مبادرة تعاون.";refresh();return;}coins-=30;allies++;reputation+=2;saveState();notice="أنشأت مبادرة تعاون وسلام مع سكان الحي.";refresh();}
     private String weatherName(){return weather==0?"صحو":weather==1?"غائم":"ممطر";}
     private void changeWeather(){weather=(weather+1)%3;saveState();notice="تغير الطقس إلى: "+weatherName();refresh();}
-    private void saveState(){save.putInteger("dhikr",istighfar);save.putInteger("coins",coins);save.putInteger("level",level);save.putInteger("energy",energy);save.putInteger("hunger",hunger);save.putInteger("thirst",thirst);save.putInteger("reputation",reputation);save.putInteger("homes",homes);save.putInteger("jobLevel",jobLevel);save.putInteger("reports",reports);save.putInteger("allies",allies);save.putInteger("weather",weather);save.flush();}
+    private void saveState(){save.putInteger("dhikr",istighfar);save.putInteger("coins",coins);save.putInteger("level",level);save.putInteger("energy",energy);save.putInteger("hunger",hunger);save.putInteger("thirst",thirst);save.putInteger("reputation",reputation);save.putInteger("homes",homes);save.putInteger("jobLevel",jobLevel);save.putInteger("reports",reports);save.putInteger("allies",allies);save.putInteger("weather",weather);save.putFloat("playerX",px);save.putFloat("playerZ",pz);save.flush();}
     @Override public void render(float delta){
         time+=Math.min(delta,.05f);needsTimer+=delta;if(needsTimer>=25f){needsTimer=0;hunger=Math.min(100,hunger+1);thirst=Math.min(100,thirst+2);if(thirst>=100||hunger>=100)energy=Math.max(0,energy-2);saveState();}
         float speed=5f*delta;px+=moveX*speed;pz+=moveZ*speed;px=MathUtils.clamp(px,-15,15);pz=MathUtils.clamp(pz,-15,15);
@@ -141,6 +142,6 @@ public class CityScreen extends ScreenAdapter {
         batch.begin(camera);for(ModelInstance i:world)batch.render(i,env);for(Npc n:people)batch.render(n.model,env);batch.render(player,env);batch.end();
         refresh();stage.act(delta);stage.draw();
     }
-    @Override public void resize(int w,int h){if(stage!=null)stage.getViewport().update(w,h,true);if(camera!=null){camera.viewportWidth=w;camera.viewportHeight=h;camera.update();}}
+    @Override public void pause(){saveState();}\n    @Override public void hide(){saveState();}\n    @Override public void resize(int w,int h){if(stage!=null)stage.getViewport().update(w,h,true);if(camera!=null){camera.viewportWidth=w;camera.viewportHeight=h;camera.update();}}
     @Override public void dispose(){if(batch!=null)batch.dispose();for(Model m:ownedModels)m.dispose();if(stage!=null)stage.dispose();if(skin!=null)skin.dispose();if(font!=null)font.dispose();}
 }
