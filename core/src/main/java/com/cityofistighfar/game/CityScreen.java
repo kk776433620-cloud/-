@@ -2,6 +2,8 @@ package com.cityofistighfar.game;
 
 import com.badlogic.gdx.*;
 import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g3d.*;
 import com.badlogic.gdx.graphics.g3d.attributes.*;
 import com.badlogic.gdx.graphics.g3d.environment.*;
@@ -10,6 +12,7 @@ import com.badlogic.gdx.math.*;
 import com.badlogic.gdx.scenes.scene2d.*;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.*;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import java.util.*;
@@ -21,6 +24,7 @@ public class CityScreen extends ScreenAdapter {
     private PerspectiveCamera camera;
     private ModelBuilder builder;
     private final Array<ModelInstance> world = new Array<>();
+    private final Array<Model> ownedModels = new Array<>();
     private final Array<Npc> people = new Array<>();
     private Model playerModel;
     private ModelInstance player;
@@ -40,8 +44,6 @@ public class CityScreen extends ScreenAdapter {
     }
 
     CityScreen(Game game){this.game=game;}
-
-    @Override public void create() { }
 
     @Override public void show() {
         batch=new ModelBatch(); builder=new ModelBuilder(); env=new Environment();
@@ -63,11 +65,13 @@ public class CityScreen extends ScreenAdapter {
     private Material mat(Color c){return new Material(ColorAttribute.createDiffuse(c),ColorAttribute.createSpecular(Color.WHITE),FloatAttribute.createShininess(24f));}
     private void addBox(float x,float y,float z,float w,float h,float d,Color c){
         Model m=builder.createBox(w,h,d,GL20.GL_TRIANGLES,mat(c),VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
+        ownedModels.add(m);
         ModelInstance i=new ModelInstance(m); i.transform.setToTranslation(x,y,z); world.add(i);
     }
     private void addTree(float x,float z){
         Model trunk=builder.createCylinder(.35f,2.4f,.35f,8,GL20.GL_TRIANGLES,mat(new Color(.38f,.22f,.1f,1)),VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
         Model crown=builder.createSphere(1.9f,1.2f,1.9f,12,8,GL20.GL_TRIANGLES,mat(new Color(.12f,.42f,.19f,1)),VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
+        ownedModels.add(trunk); ownedModels.add(crown);
         ModelInstance a=new ModelInstance(trunk);a.transform.setToTranslation(x,1.2f,z);world.add(a);
         ModelInstance b=new ModelInstance(crown);b.transform.setToTranslation(x,2.55f,z);world.add(b);
     }
@@ -89,9 +93,10 @@ public class CityScreen extends ScreenAdapter {
         building(-9,0,5,6,5,cream);building(9,0,5,6,5,sand);
         building(-8,9,5,4,5,white);building(0,9,6,5,5,sand);building(8,9,5,7,5,cream);
         Model pm=builder.createCapsule(.62f,1.75f,8,GL20.GL_TRIANGLES,mat(new Color(.12f,.22f,.32f,1)),VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
-        playerModel=pm;player=new ModelInstance(pm);player.transform.setToTranslation(px,.9f,pz);
+        playerModel=pm;ownedModels.add(pm);player=new ModelInstance(pm);player.transform.setToTranslation(px,.9f,pz);
         for(int n=0;n<7;n++){
             Model npc=builder.createCapsule(.52f,1.6f,8,GL20.GL_TRIANGLES,mat(new Color(.48f,.24f,.16f,1)),VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
+            ownedModels.add(npc);
             ModelInstance ni=new ModelInstance(npc);people.add(new Npc(ni,n*MathUtils.PI2/7,4.2f,.25f+(n%3)*.08f));
         }
     }
@@ -105,7 +110,6 @@ public class CityScreen extends ScreenAdapter {
         Table actions=new Table();actions.bottom().right().pad(12);actions.setFillParent(true);stage.addActor(actions);
         addAction(actions,"استغفار",()->dhikr());addAction(actions,"العمل",()->work());addAction(actions,"السوق",()->market());addAction(actions,"بناء",()->build());addAction(actions,"مهام",()->mission());
         Label hint=new Label("حرّك بإصبعك في يسار الشاشة • استكشف المدينة",skin);hint.setPosition(14,14);stage.addActor(hint);
-        p.dispose();
     }
     private void addAction(Table t,String name,Runnable action){
         TextButton b=new TextButton(name,skin);b.addListener(new ClickListener(){@Override public void clicked(InputEvent e,float x,float y){action.run();}});t.add(b).width(105).height(48).pad(4);
@@ -128,5 +132,5 @@ public class CityScreen extends ScreenAdapter {
         refresh();stage.act(delta);stage.draw();
     }
     @Override public void resize(int w,int h){if(stage!=null)stage.getViewport().update(w,h,true);if(camera!=null){camera.viewportWidth=w;camera.viewportHeight=h;camera.update();}}
-    @Override public void dispose(){if(batch!=null)batch.dispose();for(ModelInstance i:world)i.model.dispose();for(Npc n:people)n.model.dispose();if(playerModel!=null)playerModel.dispose();if(stage!=null)stage.dispose();if(skin!=null)skin.dispose();if(font!=null)font.dispose();}
+    @Override public void dispose(){if(batch!=null)batch.dispose();for(Model m:ownedModels)m.dispose();if(stage!=null)stage.dispose();if(skin!=null)skin.dispose();if(font!=null)font.dispose();}
 }
