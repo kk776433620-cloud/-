@@ -142,6 +142,8 @@ public class CityScreen extends ScreenAdapter {
         batch.begin(camera);for(ModelInstance i:world)batch.render(i,env);for(Npc n:people)batch.render(n.model,env);batch.render(player,env);batch.end();
         refresh();stage.act(delta);stage.draw();
     }
-    @Override public void pause(){saveState();}\n    @Override public void hide(){saveState();}\n    @Override public void resize(int w,int h){if(stage!=null)stage.getViewport().update(w,h,true);if(camera!=null){camera.viewportWidth=w;camera.viewportHeight=h;camera.update();}}
+    @Override public void pause(){saveState();}
+    @Override public void hide(){saveState();}
+    @Override public void resize(int w,int h){if(stage!=null)stage.getViewport().update(w,h,true);if(camera!=null){camera.viewportWidth=w;camera.viewportHeight=h;camera.update();}}
     @Override public void dispose(){if(batch!=null)batch.dispose();for(Model m:ownedModels)m.dispose();if(stage!=null)stage.dispose();if(skin!=null)skin.dispose();if(font!=null)font.dispose();}
 }
