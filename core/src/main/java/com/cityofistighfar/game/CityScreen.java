@@ -33,7 +33,8 @@ public class CityScreen extends ScreenAdapter {
     private Skin skin;
     private Label stats;
     private float px=0, pz=4, yaw=0, moveX=0, moveZ=0, time=0;
-    private int istighfar=0, coins=120, level=1, energy=100;
+    private int istighfar=0, coins=120, level=1, energy=100, hunger=0, thirst=0, reputation=0;
+    private float needsTimer=0;
     private String notice="مرحباً بك في مدينة المستغفرين";
     private final Preferences save=Gdx.app.getPreferences("city_istighfar_save");
     private static final float WORLD=34f;
@@ -52,7 +53,7 @@ public class CityScreen extends ScreenAdapter {
         camera=new PerspectiveCamera(67,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         camera.near=0.1f; camera.far=120f;
         makeWorld();
-        istighfar=save.getInteger("dhikr",0); coins=save.getInteger("coins",120); level=save.getInteger("level",1);
+        istighfar=save.getInteger("dhikr",0); coins=save.getInteger("coins",120); level=save.getInteger("level",1); energy=save.getInteger("energy",100); hunger=save.getInteger("hunger",0); thirst=save.getInteger("thirst",0); reputation=save.getInteger("reputation",0);
         setupHud();
         Gdx.input.setInputProcessor(new InputMultiplexer(stage,new InputAdapter(){
             @Override public boolean touchDown(int x,int y,int p,int b){ if(x<Gdx.graphics.getWidth()*0.42f){moveX=(x-Gdx.graphics.getWidth()*0.21f)/(Gdx.graphics.getWidth()*0.21f);moveZ=(y-Gdx.graphics.getHeight()*0.78f)/(Gdx.graphics.getHeight()*0.22f);return true;} return false;}
@@ -108,21 +109,24 @@ public class CityScreen extends ScreenAdapter {
         Table root=new Table();root.setFillParent(true);root.top().left().pad(12);stage.addActor(root);
         stats=new Label("",skin);root.add(stats).left().expandX().row();
         Table actions=new Table();actions.bottom().right().pad(12);actions.setFillParent(true);stage.addActor(actions);
-        addAction(actions,"استغفار",()->dhikr());addAction(actions,"العمل",()->work());addAction(actions,"السوق",()->market());addAction(actions,"بناء",()->build());addAction(actions,"مهام",()->mission());
+        addAction(actions,"استغفار",()->dhikr());addAction(actions,"العمل",()->work());addAction(actions,"السوق",()->market());addAction(actions,"بناء",()->build());addAction(actions,"مهام",()->mission());addAction(actions,"راحة",()->rest());addAction(actions,"مساعدة",()->helpNpc());
         Label hint=new Label("حرّك بإصبعك في يسار الشاشة • استكشف المدينة",skin);hint.setPosition(14,14);stage.addActor(hint);
     }
     private void addAction(Table t,String name,Runnable action){
         TextButton b=new TextButton(name,skin);b.addListener(new ClickListener(){@Override public void clicked(InputEvent e,float x,float y){action.run();}});t.add(b).width(105).height(48).pad(4);
         if(t.getChildren().size%2==0)t.row();
     }
-    private void refresh(){stats.setText("مدينة المستغفرين   |   المستوى "+level+"   |   الرصيد "+coins+"   |   الطاقة "+energy+"\nالاستغفار: "+istighfar+"   |   "+notice);}
-    private void dhikr(){istighfar++;coins+=2;if(istighfar%25==0){level++;coins+=20;notice="أحسنت! ارتفع مستواك وحصلت على مكافأة.";}else notice="تقبّل الله منك. استمر على الذكر.";save.putInteger("dhikr",istighfar);save.putInteger("coins",coins);save.putInteger("level",level);save.flush();refresh();}
-    private void work(){if(energy<10){notice="تحتاج إلى الراحة لاستعادة الطاقة.";refresh();return;}energy-=10;coins+=35;notice="أنجزت عملاً يومياً وحصلت على 35 قطعة.";refresh();}
-    private void market(){if(coins<50){notice="تحتاج إلى 50 قطعة لشراء مستلزمات.";refresh();return;}coins-=50;energy=Math.min(100,energy+30);notice="اشتريت مؤونة واستعدت 30 طاقة.";refresh();}
+    private void refresh(){stats.setText("مدينة المستغفرين | المستوى "+level+" | المال "+coins+" | الطاقة "+energy+"\nالجوع "+hunger+"% | العطش "+thirst+"% | السمعة "+reputation+"\nالاستغفار: "+istighfar+" | "+notice);}
+    private void dhikr(){istighfar++;coins+=2;if(istighfar%25==0){level++;coins+=20;notice="أحسنت! ارتفع مستواك وحصلت على مكافأة.";}else notice="تقبّل الله منك. استمر على الذكر.";saveState();refresh();}
+    private void work(){if(energy<10||hunger>85||thirst>85){notice="احتياجاتك لا تسمح بالعمل الآن. تناول الطعام واشرب الماء واسترح.";refresh();return;}energy-=10;hunger=Math.min(100,hunger+8);thirst=Math.min(100,thirst+12);coins+=35;saveState();notice="أنجزت عملاً يومياً وحصلت على 35 قطعة.";refresh();}
+    private void market(){if(coins<50){notice="تحتاج إلى 50 قطعة لشراء مستلزمات.";refresh();return;}coins-=50;hunger=Math.max(0,hunger-45);thirst=Math.max(0,thirst-55);energy=Math.min(100,energy+10);saveState();notice="اشتريت طعاماً وماءً. تحسنت احتياجاتك.";refresh();}
     private void build(){if(coins<100){notice="البناء يحتاج 100 قطعة.";refresh();return;}coins-=100;addBox(px+3,.7f,pz-3,2,1.4f,2,new Color(.7f,.48f,.29f,1));notice="أضفت مبنى جديداً إلى حيك.";refresh();}
-    private void mission(){coins+=15;notice="مهمة اليوم: ساعد أحد السكان أو أنجز عملاً. مكافأة التذكير +15.";refresh();}
+    private void mission(){if(reputation>=5){notice="أنجزت مهام اليوم بالفعل. عد لاحقاً.";refresh();return;}reputation++;coins+=25;saveState();notice="مهمة مكتملة لخدمة المدينة: +25 قطعة وسمعة.";refresh();}
+    private void rest(){energy=Math.min(100,energy+35);saveState();notice="استرحت واستعدت 35 من الطاقة.";refresh();}
+    private void helpNpc(){Npc nearest=null;float best=4f;for(Npc n:people){Vector3 p=new Vector3();n.model.transform.getTranslation(p);float d=Vector2.dst(px,pz,p.x,p.z);if(d<best){best=d;nearest=n;}}if(nearest==null){notice="اقترب من أحد السكان أولاً لمساعدته.";refresh();return;}reputation++;coins+=10;saveState();notice="ساعدت أحد السكان: +10 قطع وسمعة.";refresh();}
+    private void saveState(){save.putInteger("dhikr",istighfar);save.putInteger("coins",coins);save.putInteger("level",level);save.putInteger("energy",energy);save.putInteger("hunger",hunger);save.putInteger("thirst",thirst);save.putInteger("reputation",reputation);save.flush();}
     @Override public void render(float delta){
-        time+=Math.min(delta,.05f);
+        time+=Math.min(delta,.05f);needsTimer+=delta;if(needsTimer>=25f){needsTimer=0;hunger=Math.min(100,hunger+1);thirst=Math.min(100,thirst+2);if(thirst>=100||hunger>=100)energy=Math.max(0,energy-2);saveState();}
         float speed=5f*delta;px+=moveX*speed;pz+=moveZ*speed;px=MathUtils.clamp(px,-15,15);pz=MathUtils.clamp(pz,-15,15);
         player.transform.setToTranslation(px,.92f,pz);
         for(Npc n:people){n.angle+=delta*n.speed;float x=MathUtils.cos(n.angle)*n.radius,z=MathUtils.sin(n.angle)*n.radius;n.model.transform.setToTranslation(x,.82f,z);}
